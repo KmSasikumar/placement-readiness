@@ -81,6 +81,77 @@ export function bandFor(score) {
   return "Not Ready";
 }
 
+/** PrepPulse target shown on the gauge. */
+export const TARGET_SCORE = 85;
+
+/** On-track state vs the 85% target. */
+export function trackState(score) {
+  if (score >= TARGET_SCORE) return "targetReached";
+  if (score >= 65) return "onTrack";
+  if (score >= 40) return "building";
+  return "needsFocus";
+}
+
+/** Skill-gap severity from role weight (3 = High, otherwise Medium). */
+export function gapSeverity(skill) {
+  return skill.weight >= 3 ? "high" : "medium";
+}
+
+/**
+ * Impact of closing one skill gap: share of resume score, and the
+ * resulting overall-readiness gain (resume carries 40% weight).
+ */
+export function skillImpact(skill, totalWeight) {
+  if (!totalWeight) return { resumePts: 0, readinessPts: 0 };
+  const resumePts = (skill.weight / totalWeight) * 100;
+  return {
+    resumePts: Math.round(resumePts),
+    readinessPts: Math.max(1, Math.round(resumePts * 0.4)),
+  };
+}
+
+/** Next milestone above the current score, or null at the top. */
+export function milestoneFor(score) {
+  const steps = [
+    { at: 40, label: "Developing" },
+    { at: 65, label: "Placement Ready" },
+    { at: TARGET_SCORE, label: "Strong" },
+  ];
+  return steps.find((s) => score < s.at) ?? null;
+}
+
+/**
+ * Improvement tasks with estimated readiness impact (+N%).
+ * scores: { resume, aptitude, mock }; missing: ranked Skill[];
+ * totalWeight: sum of the target role's skill weights.
+ */
+export function improvementTasks(scores, missing = [], totalWeight = 0) {
+  const areas = [
+    { key: "resume", label: "Resume skills", value: scores.resume ?? 0, weight: 0.4,
+      tip: "Add evidence of your strongest skills to the resume: projects, links and measurable outcomes." },
+    { key: "aptitude", label: "Aptitude", value: scores.aptitude ?? 0, weight: 0.3,
+      tip: "Practise 15 aptitude questions a day (quant, logical, verbal) under a timer." },
+    { key: "mock", label: "Mock interview", value: scores.mock ?? 0, weight: 0.3,
+      tip: "Do one spoken mock interview a day and re-rate yourself honestly." },
+  ];
+  const weakest = [...areas].sort((a, b) => a.value - b.value)[0];
+  // Raising the weakest area by ~10 pts lifts readiness by weight × 10.
+  const tasks = [{
+    text: `Weakest area: ${weakest.label} (${weakest.value}%). ${weakest.tip}`,
+    impact: Math.max(1, Math.round(weakest.weight * 10)),
+  }];
+  for (const skill of missing.slice(0, 3)) {
+    tasks.push({
+      text: `Learn ${skill.name}: ${skill.action}`,
+      impact: skillImpact(skill, totalWeight).readinessPts,
+    });
+  }
+  if (!missing.length) {
+    tasks.push({ text: "No skill gaps for this role — polish projects and keep practising interviews.", impact: 1 });
+  }
+  return tasks;
+}
+
 /**
  * Improvement plan lines, generated from the weakest area + top missing skills.
  * scores: { resume, aptitude, mock } percentages; missing: Skill[] (ranked).
@@ -114,7 +185,9 @@ if (typeof document !== "undefined") {
     aptitude: null, // null = quiz not submitted yet
     ratings: [],
     missing: [],
+    matched: [],
   };
+  const dict = () => I18N[state.lang] ?? I18N.en;
 
   const roleSelect = $("role-select");
   for (const role of Object.keys(ROLES)) {
@@ -137,6 +210,8 @@ if (typeof document !== "undefined") {
       btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
       btn.classList.toggle("active", btn.dataset.lang === lang);
     });
+    renderSkills();
+    renderOverall();
   }
 
   function renderOverall() {
@@ -144,6 +219,28 @@ if (typeof document !== "undefined") {
     const overall = readinessScore(state.resume, state.aptitude ?? 0, mock);
     $("overall-score").textContent = `${overall}%`;
     $("overall-band").textContent = bandFor(overall);
+    const d = dict();
+    const pill = $("on-track-pill");
+    const track = trackState(overall);
+    pill.textContent = d[track] ?? track;
+    pill.dataset.state = track;
+    const delta = TARGET_SCORE - overall;
+    $("overall-delta").textContent = delta > 0
+      ? `+${delta} ${d.ptsToTarget}`
+      : delta < 0
+        ? `${-delta} ${d.ptsAboveTarget}`
+        : d.targetReached;
+    const tick = $("gauge-target-tick");
+    if (tick) {
+      // 85% around the ring. The SVG is CSS-rotated -90deg so the ring
+      // starts at 12 o'clock; tick coords are in pre-rotation space.
+      const angle = (TARGET_SCORE / 100) * 2 * Math.PI;
+      const r1 = 58, r2 = 78;
+      tick.setAttribute("x1", String(80 + r1 * Math.cos(angle)));
+      tick.setAttribute("y1", String(80 + r1 * Math.sin(angle)));
+      tick.setAttribute("x2", String(80 + r2 * Math.cos(angle)));
+      tick.setAttribute("y2", String(80 + r2 * Math.sin(angle)));
+    }
     const ring = $("gauge-ring");
     if (ring) {
       const C = 2 * Math.PI * 68;
@@ -159,33 +256,69 @@ if (typeof document !== "undefined") {
     $("val-resume").textContent = `${state.resume}%`;
     $("val-aptitude").textContent = state.aptitude === null ? "—" : `${state.aptitude}%`;
     $("val-mock").textContent = state.ratings.some(Boolean) ? `${mock}%` : "—";
-    const plan = improvementPlan(
+    const totalWeight = ROLES[state.role].skills.reduce((sum, sk) => sum + sk.weight, 0);
+    const tasks = improvementTasks(
       { resume: state.resume, aptitude: state.aptitude ?? 0, mock },
       state.missing,
+      totalWeight,
     );
-    if (state.aptitude === null) plan.push("Complete the aptitude quiz above to unlock your full score.");
-    if (!state.ratings.some(Boolean)) plan.push("Rate the mock interview questions above to unlock your full score.");
-    $("plan-list").innerHTML = plan.map((line) => `<li>${line}</li>`).join("");
+    if (state.aptitude === null) tasks.push({ text: "Complete the aptitude quiz above to unlock your full score.", impact: null });
+    if (!state.ratings.some(Boolean)) tasks.push({ text: "Rate the mock interview questions above to unlock your full score.", impact: null });
+    $("plan-list").innerHTML = tasks
+      .map((task) => `<li class="plan-task"><span class="plan-text">${task.text}</span>${
+        task.impact ? `<span class="impact-pill">+${task.impact}% ${d.readiness}</span>` : ""
+      }</li>`)
+      .join("");
+    const milestone = milestoneFor(overall);
+    $("milestone").textContent = milestone
+      ? `${d.milestone}: ${d.reach} ${milestone.at}% — ${milestone.label} (${milestone.at - overall} ${d.ptsToGo})`
+      : `${d.topMilestone}`;
+  }
+
+  function renderSkills() {
+    const d = dict();
+    const totalWeight = ROLES[state.role].skills.reduce((sum, sk) => sum + sk.weight, 0);
+    const coverageBar = (pct, cls) =>
+      `<div class="coverage" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div class="coverage-fill ${cls}" style="width:${pct}%"></div></div>`;
+    $("matched-list").innerHTML = state.matched.length
+      ? state.matched
+          .map((sk) => {
+            const { resumePts } = skillImpact(sk, totalWeight);
+            return `<li class="skill-row verified-row">
+              <div class="skill-head"><strong>${sk.name}</strong><span class="severity-pill verified">✓ ${d.verified}</span></div>
+              ${coverageBar(100, "verified-fill")}
+              <span class="skill-meta">${resumePts}% ${d.worthResume}</span>
+            </li>`;
+          })
+          .join("")
+      : `<li class="muted">No matching skills found yet — paste your resume above.</li>`;
+    $("missing-list").innerHTML = state.missing.length
+      ? state.missing
+          .map((sk) => {
+            const severity = gapSeverity(sk);
+            const { resumePts, readinessPts } = skillImpact(sk, totalWeight);
+            // Bar shows potential gain, scaled to the heaviest skill (weight 3).
+            const barPct = Math.round((sk.weight / 3) * 100);
+            return `<li class="skill-row gap-row">
+              <div class="skill-head"><strong>${sk.name}</strong><span class="severity-pill ${severity}">${severity === "high" ? d.gapHigh : d.gapMedium}</span></div>
+              ${coverageBar(barPct, severity === "high" ? "gap-high-fill" : "gap-medium-fill")}
+              <span class="skill-meta">+${resumePts}% ${d.worthResume} · +${readinessPts}% ${d.readiness}</span>
+              <span class="action"><strong>${d.fix}:</strong> ${sk.action}</span>
+            </li>`;
+          })
+          .join("")
+      : `<li class="muted">No gaps — every skill for this role is on your resume.</li>`;
   }
 
   function analyseResume() {
     const text = $("resume-text").value;
     const { matched, missing } = extractSkills(text, state.role);
+    state.matched = matched;
     state.missing = missing;
     state.resume = resumeScore(text, state.role);
     $("resume-result").hidden = false;
     $("resume-score-value").textContent = `${state.resume}%`;
-    $("matched-list").innerHTML = matched.length
-      ? matched.map((sk) => `<li class="chip">${sk.name}</li>`).join("")
-      : `<li class="muted">No matching skills found yet — paste your resume above.</li>`;
-    $("missing-list").innerHTML = missing.length
-      ? missing
-          .map(
-            (sk) =>
-              `<li><strong>${sk.name}</strong> <span class="weight">weight ${sk.weight}</span><br><span class="action">${sk.action}</span></li>`,
-          )
-          .join("")
-      : `<li class="muted">No gaps — every skill for this role is on your resume.</li>`;
+    renderSkills();
     renderOverall();
   }
 

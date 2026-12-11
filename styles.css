@@ -278,3 +278,78 @@ textarea { resize: vertical; min-height: 140px; }
 .option { min-height: 44px; }
 @media (max-width: 560px) { .gauge { width: 128px; height: 128px; } .gauge svg { width:128px; height:128px; } }
 @media (prefers-reduced-motion: reduce) { .card, .gauge-ring, .bar-fill { transition: none; } }
+
+/* PrepPulse (Stitch) picks — target gauge, sub-score stack, severity pills,
+   coverage bars, impact tasks, tabular numerals. Glass sticky bar kept. */
+.overall-score, .sticky-summary strong, .breakdown-row strong, .score-line strong,
+.gauge-target strong, .overall-delta, .impact-pill, .skill-meta, .milestone {
+  font-variant-numeric: tabular-nums;
+}
+.overall-main { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+.gauge-wrap { display: grid; justify-items: center; gap: 8px; flex: none; }
+.gauge-center {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px; text-align: center;
+}
+.gauge .overall-score { position: static; display: block; }
+.gauge-target { font-size: .82rem; color: var(--muted); letter-spacing: .02em; }
+.gauge-target strong { color: var(--text); }
+.gauge-target-tick { stroke: var(--text); stroke-width: 3; stroke-linecap: round; opacity: .75; }
+.overall-delta { margin: 0; font-weight: 700; color: var(--accent-dark); font-size: .95rem; }
+.overall-side { flex: 1 1 320px; min-width: min(320px, 100%); display: grid; gap: 10px; align-content: start; }
+.band-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.on-track-pill {
+  border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: .9rem;
+  background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;
+}
+.on-track-pill[data-state="onTrack"], .on-track-pill[data-state="targetReached"] {
+  background: #dcfce7; color: #166534; border-color: #22c55e;
+}
+.on-track-pill[data-state="needsFocus"] { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
+.subscore-stack { margin: 4px 0 0; }
+.weighting { margin: 0; font-size: .9rem; }
+.gauge-hint { margin: 0; }
+
+.skill-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+#matched-list { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.skill-row {
+  border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+  display: grid; gap: 7px; background: color-mix(in srgb, var(--surface) 88%, var(--accent-soft));
+}
+.skill-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.severity-pill {
+  flex: none; border-radius: 999px; padding: 2px 10px; font-size: .78rem; font-weight: 800;
+  letter-spacing: .02em; border: 1px solid;
+}
+.severity-pill.high { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
+.severity-pill.medium { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+.severity-pill.verified { background: #dcfce7; color: #166534; border-color: #22c55e; }
+.coverage { height: 8px; background: var(--accent-soft); border-radius: 999px; overflow: hidden; }
+.coverage-fill { height: 100%; border-radius: 999px; transition: width .4s ease; }
+.coverage-fill.verified-fill { background: var(--success); }
+.coverage-fill.gap-high-fill { background: var(--danger); }
+.coverage-fill.gap-medium-fill { background: var(--warning); }
+.skill-meta { font-size: .85rem; color: var(--muted); font-weight: 600; }
+.skill-row .action { color: var(--muted); font-size: .94rem; }
+
+.milestone {
+  margin: 0 0 12px; font-weight: 700; color: var(--accent-dark);
+  background: var(--accent-soft); border: 1px dashed var(--accent);
+  border-radius: 12px; padding: 10px 14px;
+}
+.plan { list-style: none; padding: 0; }
+.plan-task {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+  border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+}
+.impact-pill {
+  flex: none; border-radius: 999px; padding: 3px 11px; font-weight: 800; font-size: .85rem;
+  background: #dcfce7; color: #166534; border: 1px solid #22c55e; white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .overall-main { justify-content: center; }
+  .overall-side { flex-basis: 100%; }
+  .band-row { justify-content: center; }
+  .plan-task { flex-direction: column; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .coverage-fill { transition: none; } }

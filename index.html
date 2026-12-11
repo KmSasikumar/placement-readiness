@@ -47,9 +47,9 @@
       <div id="resume-result" hidden>
         <p class="score-line">Resume score: <strong id="resume-score-value">0%</strong></p>
         <h3 data-i18n="matched">Matched skills</h3>
-        <ul id="matched-list" class="chips" aria-label="Matched skills"></ul>
+        <ul id="matched-list" class="skill-list" aria-label="Matched skills"></ul>
         <h3 data-i18n="missing">Skill gap — learn these next</h3>
-        <ol id="missing-list" class="missing"></ol>
+        <ol id="missing-list" class="missing skill-list"></ol>
       </div>
     </section>
 
@@ -71,37 +71,48 @@
     <section class="card overall" aria-labelledby="overall-heading">
       <h2 id="overall-heading" data-i18n="overallHeading">Overall Placement Readiness</h2>
       <div class="overall-main">
-        <div class="gauge" role="img" aria-label="Overall readiness gauge">
-          <svg viewBox="0 0 160 160" width="160" height="160">
-            <circle class="gauge-track" cx="80" cy="80" r="68"></circle>
-            <circle id="gauge-ring" class="gauge-ring" cx="80" cy="80" r="68"></circle>
-          </svg>
-          <div id="overall-score" class="overall-score" aria-live="polite">0%</div>
+        <div class="gauge-wrap">
+          <div class="gauge" role="img" aria-label="Overall readiness gauge">
+            <svg viewBox="0 0 160 160" width="160" height="160">
+              <circle class="gauge-track" cx="80" cy="80" r="68"></circle>
+              <circle id="gauge-ring" class="gauge-ring" cx="80" cy="80" r="68"></circle>
+              <line id="gauge-target-tick" class="gauge-target-tick" x1="80" y1="2" x2="80" y2="18"></line>
+            </svg>
+            <div class="gauge-center">
+              <div id="overall-score" class="overall-score" aria-live="polite">0%</div>
+              <div class="gauge-target"><span data-i18n="target">Target</span> <strong>85%</strong></div>
+            </div>
+          </div>
+          <p id="overall-delta" class="overall-delta"></p>
         </div>
-        <div>
-          <div id="overall-band" class="overall-band">Not Ready</div>
-          <p class="muted gauge-hint">Complete all 3 steps for your full score.</p>
+        <div class="overall-side">
+          <div class="band-row">
+            <div id="overall-band" class="overall-band">Not Ready</div>
+            <span id="on-track-pill" class="on-track-pill">Needs focus</span>
+          </div>
+          <p class="muted gauge-hint" data-i18n="gaugeHint">Complete all 3 steps for your full score.</p>
+          <div class="breakdown subscore-stack" aria-label="Sub-scores">
+            <div class="breakdown-row">
+              <span data-i18n="resumeScore">Resume</span>
+              <div class="bar" role="progressbar" aria-label="Resume score" aria-valuemin="0" aria-valuemax="100"><div id="bar-resume" class="bar-fill"></div></div>
+              <strong id="val-resume">0%</strong>
+            </div>
+            <div class="breakdown-row">
+              <span data-i18n="aptitudeScore">Aptitude</span>
+              <div class="bar" role="progressbar" aria-label="Aptitude score" aria-valuemin="0" aria-valuemax="100"><div id="bar-aptitude" class="bar-fill"></div></div>
+              <strong id="val-aptitude">—</strong>
+            </div>
+            <div class="breakdown-row">
+              <span data-i18n="mockScore">Mock interview</span>
+              <div class="bar" role="progressbar" aria-label="Mock interview score" aria-valuemin="0" aria-valuemax="100"><div id="bar-mock" class="bar-fill"></div></div>
+              <strong id="val-mock">—</strong>
+            </div>
+          </div>
+          <p class="muted weighting">Weighting: Resume 40% · Aptitude 30% · Mock interview 30%</p>
         </div>
       </div>
-      <div class="breakdown">
-        <div class="breakdown-row">
-          <span data-i18n="resumeScore">Resume</span>
-          <div class="bar" role="progressbar" aria-label="Resume score" aria-valuemin="0" aria-valuemax="100"><div id="bar-resume" class="bar-fill"></div></div>
-          <strong id="val-resume">0%</strong>
-        </div>
-        <div class="breakdown-row">
-          <span data-i18n="aptitudeScore">Aptitude</span>
-          <div class="bar" role="progressbar" aria-label="Aptitude score" aria-valuemin="0" aria-valuemax="100"><div id="bar-aptitude" class="bar-fill"></div></div>
-          <strong id="val-aptitude">—</strong>
-        </div>
-        <div class="breakdown-row">
-          <span data-i18n="mockScore">Mock interview</span>
-          <div class="bar" role="progressbar" aria-label="Mock interview score" aria-valuemin="0" aria-valuemax="100"><div id="bar-mock" class="bar-fill"></div></div>
-          <strong id="val-mock">—</strong>
-        </div>
-      </div>
-      <p class="muted">Weighting: Resume 40% · Aptitude 30% · Mock interview 30%</p>
       <h3 data-i18n="planHeading">Your improvement plan</h3>
+      <p id="milestone" class="milestone"></p>
       <ul id="plan-list" class="plan"></ul>
     </section>
   </main>
