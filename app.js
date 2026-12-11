@@ -3,7 +3,7 @@
 // Author: Komma Sasikumar Yadav (solo)
 // Pure functions are exported for Node tests; browser code is guarded.
 
-import { ROLES, QUIZ, MOCK_QUESTIONS, SAMPLE_RESUME, I18N } from "./data.js";
+import { ROLES, QUIZ, MOCK_QUESTIONS, SAMPLE_RESUME, SAMPLE_JD, SAMPLE_NOTES, I18N } from "./data.js";
 
 /* ---------------- Pure scoring functions ---------------- */
 
@@ -172,6 +172,203 @@ export function improvementPlan(scores, missing = []) {
   }
   if (!missing.length) plan.push("No skill gaps for this role — polish projects and keep practising interviews.");
   return plan;
+}
+
+
+/* ---------------- RAG: ask your documents (offline TF-IDF) ----------------
+   Retrieval-augmented answering with no server and no API key:
+   documents are chunked, indexed as TF-IDF vectors in the browser,
+   questions retrieve the closest chunks by cosine similarity, and the
+   answer is extractive — sentences lifted from the retrieved chunks,
+   each with a citation back to its source passage. */
+
+const STOPWORDS = new Set(
+  ("a an the and or of to in on for with is are was were be been being i you he she it we they " +
+   "my your his her its our their me him them us this that these those as at by from have has had " +
+   "do does did will would can could should what which who whom when where why how am an if then than so such into about over under")
+    .split(" "),
+);
+
+/** Lowercase word tokens, stopwords and 1-char tokens removed. */
+export function tokenize(text) {
+  return (String(text ?? "").toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}+#.-]*/gu) ?? [])
+    .map((t) => t.replace(/^[.-]+|[.-]+$/g, ""))
+    .filter((t) => t.length > 1 && !STOPWORDS.has(t))
+    // Light stemming so deployment/deploying match deploy, skills match skill.
+    .map((t) => (t.length > 5 ? t.replace(/(ing|ment|ed|es|s)$/, "") : t));
+}
+
+
+/** Sentence split that keeps Node.js / 3.5 intact. */
+function splitSentences(text) {
+  const protectedText = String(text).replace(/(\w)\.(\w)/g, "$1\u0001$2");
+  return (protectedText.match(/[^.!?\n]+[.!?]+|[^.!?\n]+$/g) ?? [])
+    .map((s) => s.replace(/\u0001/g, ".").trim())
+    .filter(Boolean);
+}
+
+/**
+ * Split one document { id, title, text } into overlapping chunks.
+ * Sentences are packed greedily up to ~size chars; the next chunk
+ * re-includes trailing sentences worth ~overlap chars for context.
+ */
+export function chunkDocument(doc, { size = 600, overlap = 120 } = {}) {
+  const text = String(doc?.text ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return [];
+  const sentences = splitSentences(text);
+  const chunks = [];
+  let current = [];
+  let length = 0;
+  const flush = () => {
+    if (!current.length) return;
+    chunks.push({
+      id: `${doc.id}#${chunks.length + 1}`,
+      docId: doc.id,
+      title: doc.title || doc.id,
+      index: chunks.length + 1,
+      text: current.join(" "),
+    });
+  };
+  for (const sentence of sentences) {
+    if (length + sentence.length > size && current.length) {
+      flush();
+      // Carry trailing sentences (~overlap chars) into the next chunk.
+      const carry = [];
+      let carried = 0;
+      for (let i = current.length - 1; i >= 0 && carried < overlap; i -= 1) {
+        carry.unshift(current[i]);
+        carried += current[i].length + 1;
+      }
+      current = carry;
+      length = carried;
+    }
+    current.push(sentence);
+    length += sentence.length + 1;
+  }
+  flush();
+  return chunks;
+}
+
+/**
+ * Build a TF-IDF index over documents [{ id, title, text }].
+ * Returns { chunks, idf } where each chunk carries a normalised
+ * sparse vector (Map term -> weight) for cosine retrieval.
+ */
+export function buildIndex(docs = []) {
+  const chunks = docs.flatMap((doc) => chunkDocument(doc));
+  const df = new Map();
+  for (const chunk of chunks) {
+    chunk.terms = tokenize(chunk.text);
+    chunk.tf = new Map();
+    for (const term of chunk.terms) chunk.tf.set(term, (chunk.tf.get(term) ?? 0) + 1);
+    for (const term of chunk.tf.keys()) df.set(term, (df.get(term) ?? 0) + 1);
+  }
+  const idf = new Map();
+  for (const [term, count] of df) {
+    idf.set(term, Math.log(1 + chunks.length / count)); // smoothed, always > 0
+  }
+  for (const chunk of chunks) {
+    chunk.vector = new Map();
+    let norm = 0;
+    for (const [term, count] of chunk.tf) {
+      const weight = (1 + Math.log(count)) * (idf.get(term) ?? 0);
+      chunk.vector.set(term, weight);
+      norm += weight * weight;
+    }
+    chunk.norm = Math.sqrt(norm) || 1;
+  }
+  return { chunks, idf };
+}
+
+/** Cosine-similarity retrieval: top-k chunks for a query, score 0–1. */
+export function retrieve(index, query, k = 4) {
+  const queryTerms = tokenize(query);
+  if (!index?.chunks?.length || !queryTerms.length) return [];
+  const queryTf = new Map();
+  for (const term of queryTerms) queryTf.set(term, (queryTf.get(term) ?? 0) + 1);
+  const queryVector = new Map();
+  let queryNorm = 0;
+  for (const [term, count] of queryTf) {
+    // Unseen terms get max idf so exact skill names still rank their chunk.
+    const weight = (1 + Math.log(count)) * (index.idf.get(term) ?? Math.log(1 + index.chunks.length));
+    queryVector.set(term, weight);
+    queryNorm += weight * weight;
+  }
+  queryNorm = Math.sqrt(queryNorm) || 1;
+  return index.chunks
+    .map((chunk) => {
+      let dot = 0;
+      for (const [term, weight] of queryVector) dot += weight * (chunk.vector.get(term) ?? 0);
+      return { chunk, score: dot / (queryNorm * chunk.norm) };
+    })
+    .filter((hit) => hit.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, k);
+}
+
+/**
+ * Extractive answer: best-matching sentences from the top retrieved
+ * chunks, each followed by its citation marker [n].
+ * Returns { answer, citations: [{ n, chunkId, title, score, text }] }.
+ */
+export function answerQuestion(index, query, k = 4) {
+  const hits = retrieve(index, query, k);
+  if (!hits.length) {
+    return { answer: "", citations: [] };
+  }
+  const queryTerms = new Set(tokenize(query));
+  const citations = hits.map((hit, i) => ({
+    n: i + 1,
+    chunkId: hit.chunk.id,
+    title: hit.chunk.title,
+    score: Math.round(hit.score * 100) / 100,
+    text: hit.chunk.text,
+  }));
+  const picked = [];
+  hits.forEach((hit, i) => {
+    const sentences = splitSentences(hit.chunk.text);
+    const ranked = sentences
+      .map((sentence) => ({
+        sentence,
+        hits: tokenize(sentence).filter((t) => queryTerms.has(t)).length,
+      }))
+      .sort((a, b) => b.hits - a.hits);
+    const best = ranked.find((r) => r.hits > 0) ?? ranked[0];
+    if (best && !picked.some((p) => p.sentence === best.sentence)) {
+      picked.push({ sentence: best.sentence, n: i + 1 });
+    }
+  });
+  const answer = picked.slice(0, 3).map((p) => `${p.sentence} [${p.n}]`).join(" ");
+  return { answer, citations };
+}
+
+/**
+ * Skill-gap evidence: for every skill missing from the resume, retrieve
+ * the JD chunk that demands it. Returns [{ skill, severity, evidence }]
+ * where evidence is { chunkId, text, score } or null when the JD never
+ * mentions the skill.
+ */
+export function skillGapEvidence(jdText, role, resumeText) {
+  const { missing } = extractSkills(resumeText, role);
+  const index = buildIndex([{ id: "jd", title: "Job description", text: jdText }]);
+  return missing.map((skill) => {
+    const [hit] = retrieve(index, [skill.name, ...skill.aliases].join(" "), 1);
+    // Require a literal alias mention so weak topical matches don't fake evidence.
+    const jdLower = String(jdText ?? "").toLowerCase();
+    const mentioned = skill.aliases.some((a) => aliasMatches(jdLower, a));
+    // Quote the exact JD sentence demanding the skill, not the whole chunk.
+    const sentence = mentioned && hit
+      ? splitSentences(hit.chunk.text).find((s) =>
+          skill.aliases.some((a) => aliasMatches(s.toLowerCase(), a))) ?? hit.chunk.text
+      : null;
+    return {
+      skill: skill.name,
+      severity: gapSeverity(skill),
+      evidence: mentioned && hit
+        ? { chunkId: hit.chunk.id, text: sentence, score: Math.round(hit.score * 100) / 100 }
+        : null,
+    };
+  });
 }
 
 /* ---------------- Browser UI (skipped under Node) ---------------- */
@@ -408,6 +605,110 @@ if (typeof document !== "undefined") {
   $("analyze-btn").addEventListener("click", analyseResume);
   $("resume-text").addEventListener("input", analyseResume);
   $("quiz-form").addEventListener("submit", submitQuiz);
+
+
+  /* ---- RAG UI: ask your documents ---- */
+  const ragDocs = [];
+  let ragIndex = buildIndex([]);
+  const escapeHtml = (text) =>
+    String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function rebuildRagIndex() {
+    ragIndex = buildIndex(ragDocs);
+    $("rag-doc-list").innerHTML = ragDocs.length
+      ? ragDocs
+          .map((doc, i) => {
+            const chunks = ragIndex.chunks.filter((c) => c.docId === doc.id).length;
+            return `<li class="rag-doc"><span><strong>${escapeHtml(doc.title)}</strong> <span class="skill-meta">${chunks} chunk${chunks === 1 ? "" : "s"} indexed</span></span><button type="button" class="btn rag-remove" data-remove="${i}" aria-label="Remove ${escapeHtml(doc.title)}">✕</button></li>`;
+          })
+          .join("")
+      : `<li class="muted">No documents yet — add one above or use the samples.</li>`;
+    $("rag-doc-list").querySelectorAll("[data-remove]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ragDocs.splice(Number(btn.dataset.remove), 1);
+        rebuildRagIndex();
+      });
+    });
+  }
+
+  function addRagDocument(title, text) {
+    const clean = String(text ?? "").trim();
+    if (!clean) return false;
+    ragDocs.push({
+      id: `doc-${Date.now()}-${ragDocs.length + 1}`,
+      title: String(title ?? "").trim() || `Document ${ragDocs.length + 1}`,
+      text: clean,
+    });
+    rebuildRagIndex();
+    return true;
+  }
+
+  function askRag() {
+    const question = $("rag-question").value.trim();
+    if (!question) return;
+    // Always include the current resume text as a searchable document.
+    const resumeText = $("resume-text").value.trim();
+    const docs = resumeText
+      ? [...ragDocs, { id: "resume", title: "Your resume", text: resumeText }]
+      : ragDocs;
+    const { answer, citations } = answerQuestion(buildIndex(docs), question, 4);
+    $("rag-result").hidden = false;
+    $("rag-answer").textContent = answer || "No matching passage found in your documents — add the relevant text above and ask again.";
+    $("rag-citations").innerHTML = citations
+      .map(
+        (c) => `<li class="rag-citation">
+          <div class="skill-head"><strong>[${c.n}] ${escapeHtml(c.title)}</strong><span class="severity-pill verified">similarity ${c.score.toFixed(2)}</span></div>
+          <div class="coverage" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(c.score * 100)}"><div class="coverage-fill verified-fill" style="width:${Math.round(c.score * 100)}%"></div></div>
+          <p class="rag-passage">${escapeHtml(c.text)}</p>
+          <span class="skill-meta">chunk ${escapeHtml(c.chunkId)}</span>
+        </li>`,
+      )
+      .join("");
+  }
+
+  function renderEvidence() {
+    const jdText = $("rag-jd-text").value;
+    const evidence = skillGapEvidence(jdText, state.role, $("resume-text").value);
+    const d = dict();
+    $("rag-evidence-result").hidden = false;
+    $("rag-evidence-list").innerHTML = evidence.length
+      ? evidence
+          .map(
+            (row) => `<li class="skill-row gap-row">
+              <div class="skill-head"><strong>${escapeHtml(row.skill)}</strong><span class="severity-pill ${row.severity}">${row.severity === "high" ? d.gapHigh : d.gapMedium}</span></div>
+              ${row.evidence
+                ? `<p class="rag-passage">“${escapeHtml(row.evidence.text)}”</p><span class="skill-meta">JD chunk ${escapeHtml(row.evidence.chunkId)} · similarity ${row.evidence.score.toFixed(2)}</span>`
+                : `<span class="skill-meta">Not mentioned in this JD.</span>`}
+            </li>`,
+          )
+          .join("")
+      : `<li class="muted">No skill gaps for this role — nothing to evidence.</li>`;
+  }
+
+  $("rag-add-btn").addEventListener("click", () => {
+    if (addRagDocument($("rag-doc-title").value, $("rag-doc-text").value)) {
+      $("rag-doc-title").value = "";
+      $("rag-doc-text").value = "";
+    }
+  });
+  $("rag-sample-btn").addEventListener("click", () => {
+    addRagDocument("Sample job description", SAMPLE_JD);
+    addRagDocument("Sample preparation notes", SAMPLE_NOTES);
+    if (!$("rag-jd-text").value.trim()) $("rag-jd-text").value = SAMPLE_JD;
+    if (!$("rag-question").value.trim()) $("rag-question").value = "What Docker and deployment experience does the JD require?";
+  });
+  $("rag-files").addEventListener("change", (event) => {
+    for (const file of event.target.files) {
+      file.text().then((text) => addRagDocument(file.name, text));
+    }
+    event.target.value = "";
+  });
+  $("rag-ask-btn").addEventListener("click", askRag);
+  $("rag-question").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") askRag();
+  });
+  $("rag-evidence-btn").addEventListener("click", renderEvidence);
+  rebuildRagIndex();
 
   applyLanguage("en");
   renderQuiz();

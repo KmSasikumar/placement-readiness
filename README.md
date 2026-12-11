@@ -30,9 +30,17 @@ devices and poor networks. The resume text never leaves the device.
    (Not Ready / Developing / Placement Ready / Strong), a per-area breakdown,
    and an improvement plan generated from your weakest area plus your top
    missing skills.
-5. **EN / हिन्दी / తెలుగు toggle** — Main UI headings and buttons switch
+5. **Ask your documents (RAG)** — Paste or upload (.txt/.md) your resume, a
+   job description or preparation notes and ask questions about them. Documents
+   are chunked and indexed as TF-IDF vectors entirely in the browser; answers
+   are extractive — sentences retrieved from your own text with citations,
+   similarity scores and the full retrieved passages. A second RAG pass
+   generates **skill-gap evidence**: for every missing skill it retrieves and
+   quotes the exact JD sentence that demands it (skills the JD never mentions
+   get no fabricated evidence). No server, no API key, fully offline.
+6. **EN / हिन्दी / తెలుగు toggle** — Main UI headings and buttons switch
    between English, Hindi and Telugu.
-6. **Offline-first, accessible UI** — No server, no CDN, no web fonts; system
+7. **Offline-first, accessible UI** — No server, no CDN, no web fonts; system
    fonts only. Responsive layout, labelled controls, keyboard-focus styles,
    light/dark mode support.
 

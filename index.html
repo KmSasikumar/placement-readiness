@@ -68,6 +68,52 @@
       <div id="mock-list"></div>
     </section>
 
+    <section class="card" aria-labelledby="rag-heading">
+      <h2 id="rag-heading" data-i18n="ragHeading">4. Ask your documents (RAG)</h2>
+      <p class="muted" data-i18n="ragHint">Paste your resume, a job description or notes. Answers are retrieved from your own text with citations — fully offline, no API key.</p>
+      <div class="field">
+        <label for="rag-doc-title" data-i18n="ragDocTitle">Document title</label>
+        <input type="text" id="rag-doc-title" placeholder="e.g. Job description">
+      </div>
+      <div class="field">
+        <label for="rag-doc-text" data-i18n="ragDocText">Paste document text</label>
+        <textarea id="rag-doc-text" rows="5" placeholder="Paste resume / JD / notes text here…"></textarea>
+      </div>
+      <div class="field">
+        <label for="rag-files" data-i18n="ragUpload">…or upload .txt / .md files</label>
+        <input type="file" id="rag-files" accept=".txt,.md,text/plain" multiple>
+      </div>
+      <div class="actions">
+        <button type="button" id="rag-add-btn" class="btn primary" data-i18n="ragAddDoc">Add document</button>
+        <button type="button" id="rag-sample-btn" class="btn" data-i18n="ragSampleDocs">Use sample JD + notes</button>
+      </div>
+      <ul id="rag-doc-list" class="rag-doc-list" aria-label="Indexed documents"></ul>
+      <div class="field">
+        <label for="rag-question" data-i18n="ragQuestion">Ask a question about your documents</label>
+        <input type="text" id="rag-question" placeholder="e.g. What Docker experience does the JD require?">
+      </div>
+      <div class="actions">
+        <button type="button" id="rag-ask-btn" class="btn primary" data-i18n="ragAsk">Ask</button>
+      </div>
+      <div id="rag-result" hidden>
+        <h3 data-i18n="ragAnswer">Answer (extractive, with citations)</h3>
+        <p id="rag-answer" class="rag-answer" role="status"></p>
+        <h3 data-i18n="ragPassages">Retrieved passages</h3>
+        <ol id="rag-citations" class="rag-citations"></ol>
+      </div>
+      <div class="field rag-jd-field">
+        <label for="rag-jd-text" data-i18n="ragJdLabel">Job description (for skill-gap evidence)</label>
+        <textarea id="rag-jd-text" rows="5" placeholder="Paste the job description here…"></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" id="rag-evidence-btn" class="btn primary" data-i18n="ragEvidenceBtn">Generate skill-gap evidence</button>
+      </div>
+      <div id="rag-evidence-result" hidden>
+        <h3 data-i18n="ragEvidenceHeading">Skill-gap evidence from the JD</h3>
+        <ul id="rag-evidence-list" class="skill-list"></ul>
+      </div>
+    </section>
+
     <section class="card overall" aria-labelledby="overall-heading">
       <h2 id="overall-heading" data-i18n="overallHeading">Overall Placement Readiness</h2>
       <div class="overall-main">

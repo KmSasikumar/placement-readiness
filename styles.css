@@ -353,3 +353,26 @@ textarea { resize: vertical; min-height: 140px; }
   .plan-task { flex-direction: column; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .coverage-fill { transition: none; } }
+
+/* RAG — ask your documents */
+input[type="text"], input[type="file"] {
+  font: inherit; color: inherit; border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px; background: #fff; width: 100%; min-height: 44px;
+}
+.rag-doc-list { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
+.rag-doc {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  border: 1px solid var(--border); border-radius: 12px; padding: 8px 14px;
+}
+.rag-remove { min-height: 36px; padding: 4px 12px; }
+.rag-answer {
+  background: var(--accent-soft); border: 1px dashed var(--accent);
+  border-radius: 12px; padding: 14px 16px; font-size: 1.02rem;
+}
+.rag-citations { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rag-citation { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; }
+.rag-passage { margin: 0; color: var(--muted); font-size: .94rem; }
+.rag-jd-field { margin-top: 20px; }
+@media (prefers-color-scheme: dark) {
+  input[type="text"], input[type="file"] { background: var(--surface); color: var(--text); }
+}

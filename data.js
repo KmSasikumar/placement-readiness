@@ -155,6 +155,19 @@ Projects: Built a job-tracking web app with React and Express, a REST API for
 a to-do app, and responsive dashboards. Strong in data structures basics,
 communication and presentation.`;
 
+export const SAMPLE_JD = `Full Stack Developer — Job Description
+We are hiring a Full Stack Developer to build web applications with React and Node.js.
+You will design REST APIs, write SQL queries against PostgreSQL, and deploy services
+with Docker on AWS. Experience with TypeScript, unit testing with Jest, and CI/CD
+pipelines is required. Knowledge of Redis caching and system design basics is a plus.
+Strong communication skills and Git workflow experience are expected.`;
+
+export const SAMPLE_NOTES = `Placement preparation notes
+Revise data structures: arrays, hash maps, trees and graph traversal before the OA.
+For React interviews, practise hooks, state management and performance optimisation.
+Prepare two project stories with measurable outcomes: users served, bugs fixed, speed gained.
+Aptitude: practise percentages, ratios, time and work, and seating arrangement daily.`;
+
 export const I18N = {
   en: {
     title: "Smart Placement Readiness Score",
@@ -193,6 +206,20 @@ export const I18N = {
     ptsToGo: "pts to go",
     topMilestone: "Top milestone reached — keep polishing.",
     readiness: "readiness",
+    ragHeading: "4. Ask your documents (RAG)",
+    ragHint: "Paste your resume, a job description or notes. Answers are retrieved from your own text with citations — fully offline, no API key.",
+    ragDocTitle: "Document title",
+    ragDocText: "Paste document text",
+    ragAddDoc: "Add document",
+    ragSampleDocs: "Use sample JD + notes",
+    ragUpload: "…or upload .txt / .md files",
+    ragQuestion: "Ask a question about your documents",
+    ragAsk: "Ask",
+    ragAnswer: "Answer (extractive, with citations)",
+    ragPassages: "Retrieved passages",
+    ragJdLabel: "Job description (for skill-gap evidence)",
+    ragEvidenceBtn: "Generate skill-gap evidence",
+    ragEvidenceHeading: "Skill-gap evidence from the JD",
   },
   hi: {
     title: "स्मार्ट प्लेसमेंट तैयारी स्कोर",
@@ -231,6 +258,20 @@ export const I18N = {
     ptsToGo: "अंक बाकी",
     topMilestone: "शीर्ष मील का पत्थर पूरा — निखारते रहें।",
     readiness: "तैयारी",
+    ragHeading: "4. अपने दस्तावेज़ों से पूछें (RAG)",
+    ragHint: "अपना रिज़्यूमे, जॉब विवरण या नोट्स डालें। उत्तर आपके ही टेक्स्ट से उद्धरण सहित मिलते हैं — पूरी तरह ऑफ़लाइन, कोई API key नहीं।",
+    ragDocTitle: "दस्तावेज़ का शीर्षक",
+    ragDocText: "दस्तावेज़ का टेक्स्ट डालें",
+    ragAddDoc: "दस्तावेज़ जोड़ें",
+    ragSampleDocs: "नमूना JD + नोट्स उपयोग करें",
+    ragUpload: "…या .txt / .md फ़ाइलें अपलोड करें",
+    ragQuestion: "अपने दस्तावेज़ों के बारे में प्रश्न पूछें",
+    ragAsk: "पूछें",
+    ragAnswer: "उत्तर (उद्धरण सहित)",
+    ragPassages: "मिले हुए अंश",
+    ragJdLabel: "जॉब विवरण (कौशल-अंतर साक्ष्य के लिए)",
+    ragEvidenceBtn: "कौशल-अंतर साक्ष्य बनाएँ",
+    ragEvidenceHeading: "JD से कौशल-अंतर साक्ष्य",
   },
   te: {
     title: "స్మార్ట్ ప్లేస్‌మెంట్ సంసిద్ధత స్కోర్",
@@ -269,5 +310,19 @@ export const I18N = {
     ptsToGo: "పాయింట్లు మిగిలి",
     topMilestone: "అగ్ర మైలురాయి చేరుకున్నారు — మెరుగుపరుస్తూ ఉండండి.",
     readiness: "సంసిద్ధత",
+    ragHeading: "4. మీ పత్రాలను అడగండి (RAG)",
+    ragHint: "మీ రెజ్యూమే, ఉద్యోగ వివరణ లేదా నోట్స్ అతికించండి. సమాధానాలు మీ టెక్స్ట్ నుండే ఉదహరణలతో వస్తాయి — పూర్తిగా ఆఫ్‌లైన్, API key లేదు.",
+    ragDocTitle: "పత్రం శీర్షిక",
+    ragDocText: "పత్రం టెక్స్ట్ అతికించండి",
+    ragAddDoc: "పత్రం జోడించండి",
+    ragSampleDocs: "నమూనా JD + నోట్స్ వాడండి",
+    ragUpload: "…లేదా .txt / .md ఫైళ్లు అప్‌లోడ్ చేయండి",
+    ragQuestion: "మీ పత్రాల గురించి ప్రశ్న అడగండి",
+    ragAsk: "అడగండి",
+    ragAnswer: "సమాధానం (ఉదహరణలతో)",
+    ragPassages: "దొరికిన భాగాలు",
+    ragJdLabel: "ఉద్యోగ వివరణ (నైపుణ్య లోటు సాక్ష్యం కోసం)",
+    ragEvidenceBtn: "నైపుణ్య లోటు సాక్ష్యం తయారుచేయండి",
+    ragEvidenceHeading: "JD నుండి నైపుణ్య లోటు సాక్ష్యం",
   },
 };
