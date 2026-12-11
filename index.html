@@ -23,6 +23,12 @@
     </div>
   </header>
 
+  <div class="sticky-summary" aria-hidden="true">
+    <span class="sticky-label">Readiness</span>
+    <strong id="sticky-score">0%</strong>
+    <span id="sticky-band" class="sticky-band">Not Ready</span>
+  </div>
+
   <main class="wrap">
     <section class="card" aria-labelledby="resume-heading">
       <h2 id="resume-heading" data-i18n="resumeHeading">1. Resume analysis</h2>
@@ -65,8 +71,17 @@
     <section class="card overall" aria-labelledby="overall-heading">
       <h2 id="overall-heading" data-i18n="overallHeading">Overall Placement Readiness</h2>
       <div class="overall-main">
-        <div id="overall-score" class="overall-score" aria-live="polite">0%</div>
-        <div id="overall-band" class="overall-band">Not Ready</div>
+        <div class="gauge" role="img" aria-label="Overall readiness gauge">
+          <svg viewBox="0 0 160 160" width="160" height="160">
+            <circle class="gauge-track" cx="80" cy="80" r="68"></circle>
+            <circle id="gauge-ring" class="gauge-ring" cx="80" cy="80" r="68"></circle>
+          </svg>
+          <div id="overall-score" class="overall-score" aria-live="polite">0%</div>
+        </div>
+        <div>
+          <div id="overall-band" class="overall-band">Not Ready</div>
+          <p class="muted gauge-hint">Complete all 3 steps for your full score.</p>
+        </div>
       </div>
       <div class="breakdown">
         <div class="breakdown-row">

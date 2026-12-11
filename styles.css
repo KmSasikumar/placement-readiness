@@ -250,3 +250,31 @@ textarea { resize: vertical; min-height: 140px; }
   select, textarea, .btn, .rate-option span { background: var(--surface); color: var(--text); }
   .btn.primary { background: var(--accent); color: #fff; }
 }
+
+/* Design upgrade 11 Dec — Gemini critique applied: gauge, glass, sticky, fluid type */
+:root { --success:#15803d; --warning:#d97706; --danger:#b91c1c; }
+.card { transition: transform .25s ease, box-shadow .25s ease; backdrop-filter: blur(8px); }
+.card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(23,32,58,.14); }
+.card h2 { font-size: clamp(1.15rem, 2.5vw, 1.4rem); letter-spacing:-.01em; }
+.sticky-summary {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; gap: 12px; align-items: center; justify-content: center;
+  padding: 8px 16px; font-size: .95rem;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(12px); border-bottom: 1px solid var(--border);
+}
+.sticky-summary strong { font-size: 1.15rem; color: var(--accent-dark); }
+.sticky-band { background: var(--accent-soft); color: var(--accent-dark); border-radius: 999px; padding: 2px 12px; font-weight: 700; font-size: .85rem; }
+.gauge { position: relative; width: 160px; height: 160px; flex: none; }
+.gauge svg { transform: rotate(-90deg); }
+.gauge-track { fill: none; stroke: var(--accent-soft); stroke-width: 14; }
+.gauge-ring { fill: none; stroke: var(--danger); stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset .8s ease, stroke .4s ease; }
+.gauge-ring[data-band="mid"] { stroke: var(--warning); }
+.gauge-ring[data-band="good"] { stroke: var(--success); }
+.gauge .overall-score { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.4rem; }
+.overall-main { align-items: center; }
+.gauge-hint { margin: 10px 0 0; }
+.btn, .lang-btn, .rate-option span { min-height: 44px; }
+.option { min-height: 44px; }
+@media (max-width: 560px) { .gauge { width: 128px; height: 128px; } .gauge svg { width:128px; height:128px; } }
+@media (prefers-reduced-motion: reduce) { .card, .gauge-ring, .bar-fill { transition: none; } }

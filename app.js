@@ -144,6 +144,15 @@ if (typeof document !== "undefined") {
     const overall = readinessScore(state.resume, state.aptitude ?? 0, mock);
     $("overall-score").textContent = `${overall}%`;
     $("overall-band").textContent = bandFor(overall);
+    const ring = $("gauge-ring");
+    if (ring) {
+      const C = 2 * Math.PI * 68;
+      ring.style.strokeDasharray = String(C);
+      ring.style.strokeDashoffset = String(C * (1 - overall / 100));
+      ring.dataset.band = overall >= 75 ? "good" : overall >= 50 ? "mid" : "low";
+    }
+    $("sticky-score").textContent = `${overall}%`;
+    $("sticky-band").textContent = bandFor(overall);
     $("bar-resume").style.width = `${state.resume}%`;
     $("bar-aptitude").style.width = `${state.aptitude ?? 0}%`;
     $("bar-mock").style.width = `${mock}%`;
