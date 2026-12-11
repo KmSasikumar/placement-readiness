@@ -3,6 +3,8 @@
 **Edvinci AI Hackathon 2026 · PS-01 Education**
 **Author: Komma Sasikumar Yadav (solo)**
 
+- **Repository:** https://github.com/KmSasikumar/placement-readiness
+
 ## Problem
 
 Students preparing for campus placements usually don't know *how ready* they
