@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Placement Readiness Score — Edvinci AI Hackathon 2026</title>
+  <meta name="description" content="PS-01 Education: resume skill-gap analysis, aptitude quiz and mock interview self-rating combined into one Placement Readiness Score. Works fully offline.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div>
+        <p class="eyebrow">Edvinci AI Hackathon 2026 · PS-01 Education</p>
+        <h1 data-i18n="title">Smart Placement Readiness Score</h1>
+        <p class="subtitle" data-i18n="subtitle">Resume skills + aptitude + mock interview — one honest readiness score.</p>
+      </div>
+      <div class="lang-toggle" role="group" aria-label="Language / भाषा / భాష">
+        <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang-btn" data-lang="hi" aria-pressed="false">हिन्दी</button>
+        <button type="button" class="lang-btn" data-lang="te" aria-pressed="false">తెలుగు</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card" aria-labelledby="resume-heading">
+      <h2 id="resume-heading" data-i18n="resumeHeading">1. Resume analysis</h2>
+      <div class="field">
+        <label for="role-select" data-i18n="roleLabel">Target role</label>
+        <select id="role-select" name="role"></select>
+      </div>
+      <div class="field">
+        <label for="resume-text" data-i18n="resumeLabel">Paste your resume text</label>
+        <textarea id="resume-text" rows="8" placeholder="Paste your resume here — skills, projects, tools…"></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" id="analyze-btn" class="btn primary" data-i18n="analyzeBtn">Analyse resume</button>
+        <button type="button" id="sample-btn" class="btn" data-i18n="sampleBtn">Use sample resume</button>
+      </div>
+      <div id="resume-result" hidden>
+        <p class="score-line">Resume score: <strong id="resume-score-value">0%</strong></p>
+        <h3 data-i18n="matched">Matched skills</h3>
+        <ul id="matched-list" class="chips" aria-label="Matched skills"></ul>
+        <h3 data-i18n="missing">Skill gap — learn these next</h3>
+        <ol id="missing-list" class="missing"></ol>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="aptitude-heading">
+      <h2 id="aptitude-heading" data-i18n="aptitudeHeading">2. Aptitude mini-quiz</h2>
+      <form id="quiz-form" aria-label="Aptitude quiz"></form>
+      <div class="actions">
+        <button type="submit" form="quiz-form" class="btn primary" data-i18n="submitQuiz">Submit quiz</button>
+      </div>
+      <p id="quiz-result" class="score-line" role="status" hidden></p>
+    </section>
+
+    <section class="card" aria-labelledby="mock-heading">
+      <h2 id="mock-heading" data-i18n="mockHeading">3. Mock interview self-rating</h2>
+      <p class="muted" data-i18n="mockHint">Rate your answer to each question from 1 (weak) to 5 (strong).</p>
+      <div id="mock-list"></div>
+    </section>
+
+    <section class="card overall" aria-labelledby="overall-heading">
+      <h2 id="overall-heading" data-i18n="overallHeading">Overall Placement Readiness</h2>
+      <div class="overall-main">
+        <div id="overall-score" class="overall-score" aria-live="polite">0%</div>
+        <div id="overall-band" class="overall-band">Not Ready</div>
+      </div>
+      <div class="breakdown">
+        <div class="breakdown-row">
+          <span data-i18n="resumeScore">Resume</span>
+          <div class="bar" role="progressbar" aria-label="Resume score" aria-valuemin="0" aria-valuemax="100"><div id="bar-resume" class="bar-fill"></div></div>
+          <strong id="val-resume">0%</strong>
+        </div>
+        <div class="breakdown-row">
+          <span data-i18n="aptitudeScore">Aptitude</span>
+          <div class="bar" role="progressbar" aria-label="Aptitude score" aria-valuemin="0" aria-valuemax="100"><div id="bar-aptitude" class="bar-fill"></div></div>
+          <strong id="val-aptitude">—</strong>
+        </div>
+        <div class="breakdown-row">
+          <span data-i18n="mockScore">Mock interview</span>
+          <div class="bar" role="progressbar" aria-label="Mock interview score" aria-valuemin="0" aria-valuemax="100"><div id="bar-mock" class="bar-fill"></div></div>
+          <strong id="val-mock">—</strong>
+        </div>
+      </div>
+      <p class="muted">Weighting: Resume 40% · Aptitude 30% · Mock interview 30%</p>
+      <h3 data-i18n="planHeading">Your improvement plan</h3>
+      <ul id="plan-list" class="plan"></ul>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <p>Built solo by Komma Sasikumar Yadav for Edvinci AI Hackathon 2026 · Runs 100% offline — your resume never leaves this device.</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
